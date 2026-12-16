@@ -1,0 +1,28 @@
+! SNMPv3 (authPriv) for Zabbix polling. Apply on each Cisco device.
+! Placeholders: replace <AUTH_PASSWORD> and <PRIV_PASSWORD>.
+!   - 8+ characters each, two different values
+!   - letters and numbers only (symbols get mangled by the Linux shell when testing)
+!   - do not reuse them anywhere else, and keep them in a password manager
+! 10.10.10.21 is the monitoring server (mon01).
+
+configure terminal
+ip access-list standard SNMP-ALLOW
+ permit host 10.10.10.21
+snmp-server view ALL-VIEW iso included
+snmp-server group MONGROUP v3 priv read ALL-VIEW access SNMP-ALLOW
+snmp-server user zbxmon MONGROUP v3 auth sha <AUTH_PASSWORD> priv aes 128 <PRIV_PASSWORD>
+snmp-server location Home Lab
+end
+copy running-config startup-config
+
+! Verify on the device (group names are case-sensitive and must match exactly):
+!   show snmp user
+!   show snmp group
+!   show access-lists SNMP-ALLOW
+!   show snmp            (look at "Get-request PDUs" and "Encoding errors")
+
+! Verify from the monitoring server (type -l with a lowercase L):
+!   snmpwalk -v3 -l authPriv -u zbxmon \
+!     -a SHA -A '<AUTH_PASSWORD>' \
+!     -x AES -X '<PRIV_PASSWORD>' \
+!     10.10.10.2 1.3.6.1.2.1.1.5.0
